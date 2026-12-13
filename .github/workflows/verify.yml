@@ -28,21 +28,23 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 15
-    steps:
-      # The repository name ends with a period, which Windows cannot use as a folder name.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-          path: src
-      - name: Build with MSVC
-        working-directory: src
-        run: |
-          cmake -S . -B build
-          cmake --build build --config Release
-      - name: Rule tests
-        working-directory: src
-        run: ctest --test-dir build -C Release --output-on-failure
-      - name: Live alert with a harmless helper process
-        working-directory: src
+    defaults:
+      run:
         shell: pwsh
-        run: ./tools/demo.ps1 -BinDir build/Release
+        working-directory: ${{ runner.temp }}
+    steps:
+      # The repository name ends with a period. Windows drops trailing periods from
+      # folder names, so the runner's workspace (and actions/checkout) cannot be used.
+      - name: Fetch the commit under test
+        run: |
+          git init -q src
+          git -C src fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "${{ github.sha }}"
+          git -C src checkout -q FETCH_HEAD
+      - name: Build with MSVC
+        run: |
+          cmake -S src -B src/build
+          cmake --build src/build --config Release
+      - name: Rule tests
+        run: ctest --test-dir src/build -C Release --output-on-failure
+      - name: Live alert with a harmless helper process
+        run: ./src/tools/demo.ps1 -BinDir src/build/Release
