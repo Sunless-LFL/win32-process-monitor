@@ -1,10 +1,10 @@
+#include <cwctype>
 #include "RuleEngine.h"
 #include <iostream>
 #include <algorithm>
 
 RuleEngine::RuleEngine()
 {
-    // nothing for now
 }
 
 bool RuleEngine::EqualsI(const std::wstring& a, const std::wstring& b)
@@ -29,15 +29,7 @@ bool RuleEngine::InListI(const std::wstring& value, const std::vector<std::wstri
 
 void RuleEngine::Evaluate(const ProcessEvent& event)
 {
-    // =========================
-    // RULE 1 (PDF Security):
-    // If a PDF reader spawns a command/scripting tool => ALERT
-    // =========================
 
-    // IMPORTANT:
-    // This rule needs your ProcessEvent to include parent process name.
-    // So ProcessEvent should have: std::wstring parentName;
-    // If you don't have it yet, add it and fill it in your monitor.
 
     const std::vector<std::wstring> pdfReaders = {
         L"AcroRd32.exe",     // Adobe Reader
@@ -60,7 +52,6 @@ void RuleEngine::Evaluate(const ProcessEvent& event)
         L"regsvr32.exe"
     };
 
-    // If you haven't added parentName yet, comment this rule out for now.
     const bool parentIsPdfReader = InListI(event.parentName, pdfReaders);
     const bool childIsSuspicious = InListI(event.name, suspiciousChildren);
 
