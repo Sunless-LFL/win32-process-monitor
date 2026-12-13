@@ -56,6 +56,16 @@ g++ -std=c++17 -Wall -Wextra -Werror RuleEngine.cpp test_rules.cpp -o rules && .
 - **Ubuntu:** rule tests with `-Werror`, then a MinGW cross-compile of every Windows target.
 - **Windows:** MSVC build, `ctest`, then `tools/demo.ps1`. This starts the real monitor, launches the harmless helper and requires the `SumatraPDF.exe → cmd.exe` alert in the monitor's output.
 
+Monitor output from [a CI run](https://github.com/Sunless-LFL/win32-process-monitor./actions/runs/49174633735) on `windows-latest`, unedited:
+
+```text
+[new] 5516 SumatraPDF.exe parent=8244 threads=4 base=6 priority=16384 path=D:\a\_temp\src\build\Release\SumatraPDF.exe
+[new] 9152 cmd.exe parent=5516 threads=2 base=6 priority=16384 path=C:\Windows\System32\cmd.exe
+[ALERT][HIGH] PDF reader spawned suspicious child process
+  Parent: SumatraPDF.exe
+  Child : cmd.exe
+```
+
 > **Microsoft Defender** blocked locally built, unsigned MinGW binaries during development, including the rule test. Keep protection on and do not add exclusions; the CI runners provide the execution evidence. Do not distribute binaries until the detection is understood. See [RELEASE.md](RELEASE.md).
 
 ## Limitations
