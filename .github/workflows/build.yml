@@ -1,0 +1,29 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Unit tests (rule engine)
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: End-to-end demo (monitor + simulated PDF reader)
+        shell: pwsh
+        run: ./tools/demo.ps1 -BinDir build/Release

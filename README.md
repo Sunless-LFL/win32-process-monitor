@@ -1,44 +1,88 @@
 # Win32 Process Monitor
 
-A Windows C++ project for exploring process enumeration and simple behavior-based security monitoring with the Win32 API.
+[![build](https://github.com/Sunless-LFL/win32-process-monitor./actions/workflows/build.yml/badge.svg)](https://github.com/Sunless-LFL/win32-process-monitor./actions/workflows/build.yml)
 
-The code is organized in phases: list existing processes, poll for newly observed process IDs, and experiment with rules for suspicious parent-child process relationships.
+A small Windows process monitor written in C++ against the raw Win32 API. It lists running processes, polls for new ones, and runs a behaviour rule that flags a classic malicious-document pattern: **a PDF reader starting a shell or a script host** (for example `AcroRd32.exe → powershell.exe`).
 
-## Current implementation
+> Learning project. It is useful for understanding how process telemetry works on Windows; it is not an EDR and should not be relied on for protection.
 
-- Enumerates Windows processes using `CreateToolhelp32Snapshot` and `Process32First/Process32Next`.
-- Displays process details such as PID, parent PID, executable name, thread count, priority information, and executable path when accessible.
-- Polls for new PIDs every two seconds.
-- Includes a separate rule-engine experiment that checks for scripting or command-line processes associated with common PDF readers or browsers.
+## How it works
 
-## Status and limitations
-
-**This is a learning prototype, not a security product.**
-
-The process-monitoring loop and rule engine are separate in the current source tree. The rule engine is **not wired into `main.cpp`**, and its `ProcessEvent` type still needs to be connected to the monitoring code. As a result, PDF-related alerts should not be considered an operational feature of this published version.
-
-Process access may also be restricted by Windows permissions. The module and thread listing functions are placeholders, not complete inspectors. The source has not been packaged with a reproducible build configuration or automated tests.
-
-## Source files
+```mermaid
+flowchart LR
+    A["CreateToolhelp32Snapshot<br/>(every 2 s)"] --> B["Copy snapshot<br/>PID → name map"]
+    B --> C{"PID seen<br/>before?"}
+    C -- no --> D["ProcessEvent<br/>name · parent name · path"]
+    C -- yes --> A
+    D --> E["RuleEngine::Evaluate"]
+    E -- "PDF reader → shell" --> F["[ALERT][HIGH]"]
+    E -- otherwise --> G["[NEW] process details"]
+    D -. "OpenProcess +<br/>QueryFullProcessImageName" .-> H[("image path")]
+```
 
 | File | Responsibility |
 | --- | --- |
-| `main.cpp` | Initial process snapshot and polling loop |
-| `GetProcess.cpp` | Process information retrieval and output |
-| `ProcessesMonitor.cpp` | Detection of newly observed process IDs |
-| `RuleEngine.cpp` / `RuleEngine.h` | Experimental parent-child process rule logic |
-| `headers.h` | Win32 includes and function declarations |
+| `main.cpp` | Optional initial listing, then the 2-second polling loop |
+| `GetProcess.cpp` | Phase 1: full listing of running processes |
+| `ProcessesMonitor.cpp` | Snapshot, new-PID detection, parent-name lookup, builds `ProcessEvent` |
+| `RuleEngine.h/.cpp` | Case-insensitive parent/child rule (PDF readers × shells and script hosts) |
+| `tests/rule_engine_tests.cpp` | Unit tests for the rule engine |
+| `tools/fake_pdf_reader.cpp` | Harmless demo helper built as `SumatraPDF.exe`, starts `cmd.exe /c timeout` |
+| `tools/demo.ps1` | End-to-end demonstration used by CI |
 
-## Environment
+**Rule 1 – document reader spawning a shell.** Parents: `AcroRd32.exe`, `Acrobat.exe`, `SumatraPDF.exe`, `FoxitPDFReader.exe`, `FoxitReader.exe`, `msedge.exe`, `chrome.exe`. Children: `cmd.exe`, `powershell.exe`, `pwsh.exe`, `wscript.exe`, `cscript.exe`, `mshta.exe`, `rundll32.exe`, `regsvr32.exe`.
 
-- Windows
-- A C++ toolchain with Windows SDK / Win32 headers
+## Build
 
-The `.exe` files in the repository are historical phase builds. Review or compile the source yourself rather than relying on included binaries.
+Requirements: Windows, CMake ≥ 3.16 and either Visual Studio (MSVC) or MinGW-w64. The project is built as a Unicode application.
 
-## Next steps
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
 
-- Define and populate process events with parent process names.
-- Integrate the rule engine with the monitoring loop.
-- Add a reproducible build configuration and small set of tests.
-- Replace placeholder module/thread inspection functions.
+Without CMake, with MinGW-w64 g++:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -DUNICODE -D_UNICODE -municode main.cpp GetProcess.cpp ProcessesMonitor.cpp RuleEngine.cpp -o ProcessMonitor.exe
+g++ -std=c++17 -DUNICODE -D_UNICODE tests/rule_engine_tests.cpp RuleEngine.cpp -o rule_engine_tests.exe
+```
+
+## Usage
+
+```powershell
+build\Release\ProcessMonitor.exe            # list running processes, then watch
+build\Release\ProcessMonitor.exe --watch    # only watch for new processes
+```
+
+Run it from an elevated prompt to read the image path of more processes; without elevation, protected and other users' processes show `ACCESS DENIED`.
+
+### Reproducing an alert safely
+
+`tools/demo.ps1` starts the monitor, then runs the demo helper `SumatraPDF.exe`, which does nothing but start `cmd.exe /c timeout /t 6`. The monitor reports it as:
+
+```text
+[ALERT][HIGH] PDF reader spawned suspicious child process
+  Parent: SumatraPDF.exe (PID …)
+  Child : cmd.exe (PID …)
+  Path  : C:\Windows\System32\cmd.exe
+```
+
+The GitHub Actions workflow builds the project with MSVC, runs the unit tests and runs this demo on every push; the full monitor output is in the job log.
+
+> **Antivirus note.** Microsoft Defender may flag a locally built, unsigned `ProcessMonitor.exe` as "potentially unwanted" because it enumerates every process. Build from source and review the code; do not disable your antivirus for it.
+
+## Limitations
+
+- **Polling, not events.** A process that starts and exits between two snapshots (2 s) is never seen. Real-time coverage needs ETW (`Microsoft-Windows-Kernel-Process`) or WMI `Win32_ProcessStartTrace`.
+- **Parent names come from the same snapshot.** If the parent has already exited, the parent name is empty and the rule cannot match. PIDs are reused by Windows, so a parent PID can in rare cases point to an unrelated process.
+- **Name-based matching.** Rules compare executable names only; a renamed binary is not recognised. Command lines, signatures and hashes are not inspected.
+- `ListProcessModules` and `ListProcessThreads` are placeholders.
+- One built-in rule; there is no configuration file and no log output besides the console.
+
+## Roadmap
+
+1. Replace polling with ETW process-start events.
+2. Capture command lines and verify image signatures.
+3. Load rules from a JSON/YAML file and write alerts as JSON lines.
