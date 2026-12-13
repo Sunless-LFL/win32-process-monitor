@@ -4,12 +4,19 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: cmake -S . -B build
-      - run: cmake --build build --config Debug
-      - run: ctest --test-dir build -C Debug --output-on-failure
+      - name: Test portable rules with synthetic events
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror RuleEngine.cpp test_rules.cpp -o rules
+          ./rules
+      - name: Cross-compile Windows targets without running the monitor
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64
+          cmake -S . -B build -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
+          cmake --build build

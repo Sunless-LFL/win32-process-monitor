@@ -2,7 +2,9 @@
 
 #include <string>
 #include <vector>
-#include "headers.h"   // must contain ProcessEvent
+struct ProcessEvent {
+    std::wstring name, parentName, path;
+};
 
 class RuleEngine
 {

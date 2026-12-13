@@ -4,9 +4,6 @@
 #include <map>
 #include <string>
 
-struct ProcessEvent {
-    std::wstring name, parentName, path;
-};
 
 using Snapshot = std::map<DWORD, PROCESSENTRY32W>;
 bool capture(Snapshot& result);
