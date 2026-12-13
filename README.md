@@ -1,6 +1,6 @@
 # Win32 Process Monitor
 
-[![Verification](https://github.com/Sunless-LFL/win32-process-monitor./actions/workflows/verify.yml/badge.svg)](https://github.com/Sunless-LFL/win32-process-monitor./actions/workflows/verify.yml)
+[![Verification](https://github.com/Sunless-LFL/win32-process-monitor/actions/workflows/verify.yml/badge.svg)](https://github.com/Sunless-LFL/win32-process-monitor/actions/workflows/verify.yml)
 
 **C++17 · raw Win32 API · experimental**
 
@@ -32,11 +32,11 @@ flowchart TD
 
 ## Build and test
 
-Windows with Visual Studio (Desktop development with C++) and CMake 3.16+. The repository name ends with a period, so give the clone an explicit folder name:
+Windows with Visual Studio (Desktop development with C++) and CMake 3.16+:
 
 ```powershell
-git clone https://github.com/Sunless-LFL/win32-process-monitor..git process-monitor
-cd process-monitor
+git clone https://github.com/Sunless-LFL/win32-process-monitor.git
+cd win32-process-monitor
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
@@ -56,7 +56,7 @@ g++ -std=c++17 -Wall -Wextra -Werror RuleEngine.cpp test_rules.cpp -o rules && .
 - **Ubuntu:** rule tests with `-Werror`, then a MinGW cross-compile of every Windows target.
 - **Windows:** MSVC build, `ctest`, then `tools/demo.ps1`. This starts the real monitor, launches the harmless helper and requires the `SumatraPDF.exe → cmd.exe` alert in the monitor's output.
 
-Monitor output from [a CI run](https://github.com/Sunless-LFL/win32-process-monitor./actions/runs/49174633735) on `windows-latest`, unedited:
+Monitor output from [a CI run](https://github.com/Sunless-LFL/win32-process-monitor/actions/runs/49174633735) on `windows-latest`, unedited:
 
 ```text
 [new] 5516 SumatraPDF.exe parent=8244 threads=4 base=6 priority=16384 path=D:\a\_temp\src\build\Release\SumatraPDF.exe
