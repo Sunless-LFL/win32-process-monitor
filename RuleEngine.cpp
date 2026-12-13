@@ -27,10 +27,8 @@ bool RuleEngine::InListI(const std::wstring& value, const std::vector<std::wstri
     return false;
 }
 
-void RuleEngine::Evaluate(const ProcessEvent& event)
+bool RuleEngine::Evaluate(const ProcessEvent& event) const
 {
-
-
     const std::vector<std::wstring> pdfReaders = {
         L"AcroRd32.exe",     // Adobe Reader
         L"Acrobat.exe",      // Adobe Acrobat
@@ -62,5 +60,7 @@ void RuleEngine::Evaluate(const ProcessEvent& event)
                    << L"  Child : " << event.name << L"\n"
                    << L"  Path  : " << event.path << L"\n"
                    << std::endl;
+        return true;
     }
+    return false;
 }

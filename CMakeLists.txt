@@ -4,5 +4,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(monitor main.cpp GetProcess.cpp ProcessesMonitor.cpp RuleEngine.cpp)
 add_executable(test_rules test_rules.cpp RuleEngine.cpp)
+# Harmless demo helper: named SumatraPDF.exe, it starts "cmd.exe /c timeout".
+add_executable(fake_pdf_reader tools/fake_pdf_reader.cpp)
+set_target_properties(fake_pdf_reader PROPERTIES OUTPUT_NAME SumatraPDF)
 enable_testing()
 add_test(NAME rules COMMAND test_rules)

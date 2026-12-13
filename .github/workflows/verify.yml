@@ -1,5 +1,9 @@
 name: Verification
-on: [pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -20,3 +24,25 @@ jobs:
           sudo apt-get install -y g++-mingw-w64-x86-64
           cmake -S . -B build -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
           cmake --build build
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      # The repository name ends with a period, which Windows cannot use as a folder name.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: src
+      - name: Build with MSVC
+        working-directory: src
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release
+      - name: Rule tests
+        working-directory: src
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Live alert with a harmless helper process
+        working-directory: src
+        shell: pwsh
+        run: ./tools/demo.ps1 -BinDir build/Release
