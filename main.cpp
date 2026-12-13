@@ -1,22 +1,15 @@
 #include "headers.h"
+#include <iostream>
 
-int _tmain()
-{
-    set<DWORD> seenPIDs;
-
-    // Phase 1
-    GetProcessList(); // logs all existing processes
-
-    // Phase 2
-    while(true)
-    {
-        Sleep(2000);                  
-        DetectNewProcess(seenPIDs);   
+int main(int argc, char** argv) {
+    Snapshot previous;
+    if (!pollProcesses(previous, true)) {
+        std::cerr << "Initial snapshot failed\n";
+        return 1;
     }
-
-    return 0;
+    if (argc == 2 && std::string(argv[1]) == "--once") return 0;
+    for (;;) {
+        Sleep(2000);
+        if (!pollProcesses(previous, false)) std::cerr << "Snapshot failed, retrying\n";
+    }
 }
-
-
-
-

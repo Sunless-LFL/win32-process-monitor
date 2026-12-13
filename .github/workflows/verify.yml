@@ -1,0 +1,53 @@
+name: Verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test portable rules with synthetic events
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror RuleEngine.cpp test_rules.cpp -o rules
+          ./rules
+      - name: Cross-compile Windows targets without running the monitor
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64
+          cmake -S . -B build -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++
+          cmake --build build
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # The repository name ends with a period. Windows drops trailing periods from
+      # folder names, so the runner's workspace (and actions/checkout) cannot be used.
+      - name: Fetch the commit under test
+        working-directory: ${{ runner.temp }}
+        run: |
+          git init -q src
+          git -C src fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "${{ github.sha }}"
+          git -C src checkout -q FETCH_HEAD
+      - name: Build with MSVC
+        working-directory: ${{ runner.temp }}
+        run: |
+          cmake -S src -B src/build
+          cmake --build src/build --config Release
+      - name: Rule tests
+        working-directory: ${{ runner.temp }}
+        run: ctest --test-dir src/build -C Release --output-on-failure
+      - name: Live alert with a harmless helper process
+        working-directory: ${{ runner.temp }}
+        run: ./src/tools/demo.ps1 -BinDir src/build/Release
