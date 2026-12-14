@@ -1,0 +1,22 @@
+# Example behavioural rules. Not active unless passed with --rules.
+# Each is a lead for review, not proof of compromise.
+
+rule reader_spawns_shell HIGH
+  description PDF reader spawned suspicious child process
+  parent AcroRd32.exe Acrobat.exe SumatraPDF.exe FoxitPDFReader.exe FoxitReader.exe msedge.exe chrome.exe
+  child cmd.exe powershell.exe pwsh.exe wscript.exe cscript.exe mshta.exe rundll32.exe regsvr32.exe
+
+rule office_descendant_script HIGH
+  description Office application has a script host among its descendants
+  ancestor WINWORD.EXE EXCEL.EXE POWERPNT.EXE OUTLOOK.EXE
+  child cmd.exe powershell.exe pwsh.exe wscript.exe cscript.exe mshta.exe
+
+rule unsigned_from_user_folder MEDIUM
+  description Image without a valid signature started from a download or temp folder
+  path_contains \Downloads\ \AppData\Local\Temp\
+  unsigned
+
+rule script_host_spawns_shell MEDIUM
+  description Script host started a command shell
+  parent wscript.exe cscript.exe mshta.exe
+  child cmd.exe powershell.exe pwsh.exe

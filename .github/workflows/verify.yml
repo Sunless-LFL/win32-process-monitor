@@ -14,10 +14,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Test portable rules with synthetic events
+      - name: Portable tests with synthetic events
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror RuleEngine.cpp test_rules.cpp -o rules
-          ./rules
+          g++ -std=c++17 -Wall -Wextra -Werror Rules.cpp RuleEngine.cpp test_rules.cpp -o rule_checks
+          ./rule_checks
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread Rules.cpp ProcessTable.cpp test_core.cpp -o core_checks
+          ./core_checks
       - name: Cross-compile Windows targets without running the monitor
         run: |
           sudo apt-get update
@@ -41,5 +43,11 @@ jobs:
           cmake --build build --config Release
       - name: Rule tests
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Live alert with a harmless helper process
-        run: ./tools/demo.ps1 -BinDir build/Release
+      - name: Live alert, snapshot source (least privilege path)
+        run: ./tools/demo.ps1 -BinDir build/Release -Source snapshot
+      - name: Live alert, ETW source (the runner is elevated)
+        run: ./tools/demo.ps1 -BinDir build/Release -Source etw
+      - name: Rules files parse
+        run: |
+          ./build/Release/monitor.exe --once --quiet --rules rules/default.rules
+          ./build/Release/monitor.exe --once --quiet --rules rules/examples.rules

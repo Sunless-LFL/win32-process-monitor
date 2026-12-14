@@ -1,3 +1,5 @@
 build/
 *.exe
 .vscode/
+rule_checks
+core_checks
