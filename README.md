@@ -93,8 +93,8 @@ ctest --test-dir build -C Release --output-on-failure
 The rules, process table, JSON writer and queue have no Windows dependency, so their tests also run on Linux:
 
 ```sh
-g++ -std=c++17 -Wall -Wextra -Werror Rules.cpp RuleEngine.cpp test_rules.cpp -o rules && ./rules
-g++ -std=c++17 -Wall -Wextra -Werror -pthread Rules.cpp ProcessTable.cpp test_core.cpp -o core && ./core
+g++ -std=c++17 -Wall -Wextra -Werror Rules.cpp RuleEngine.cpp test_rules.cpp -o rule_checks && ./rule_checks
+g++ -std=c++17 -Wall -Wextra -Werror -pthread Rules.cpp ProcessTable.cpp test_core.cpp -o core_checks && ./core_checks
 ```
 
 | File | Role |

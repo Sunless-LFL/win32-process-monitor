@@ -16,10 +16,10 @@ jobs:
           persist-credentials: false
       - name: Portable tests with synthetic events
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror Rules.cpp RuleEngine.cpp test_rules.cpp -o rules
-          ./rules
-          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread Rules.cpp ProcessTable.cpp test_core.cpp -o core
-          ./core
+          g++ -std=c++17 -Wall -Wextra -Werror Rules.cpp RuleEngine.cpp test_rules.cpp -o rule_checks
+          ./rule_checks
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -pthread Rules.cpp ProcessTable.cpp test_core.cpp -o core_checks
+          ./core_checks
       - name: Cross-compile Windows targets without running the monitor
         run: |
           sudo apt-get update
