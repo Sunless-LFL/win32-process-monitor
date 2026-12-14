@@ -1,0 +1,7 @@
+# The built-in rule, written out. Pass a file like this with --rules.
+# Conditions in one rule must all hold; names on one line are alternatives.
+
+rule reader_spawns_shell HIGH
+  description PDF reader spawned suspicious child process
+  parent AcroRd32.exe Acrobat.exe SumatraPDF.exe FoxitPDFReader.exe FoxitReader.exe msedge.exe chrome.exe
+  child cmd.exe powershell.exe pwsh.exe wscript.exe cscript.exe mshta.exe rundll32.exe regsvr32.exe
